@@ -252,6 +252,7 @@ var EN = {
   tjChaparral: "El Chaparral / Zona Río cams",
   tjZonaRio: "Zona Río Tijuana webcam",
   footerCBP: "Waits by U.S. Customs and Border Protection, updated about hourly.",
+  visitsWord: "visits",
   weatherCredit: "Weather: live current conditions by Open-Meteo.",
   southLoading: "Loading Caltrans drive times…",
   expected: "Expected",
@@ -306,6 +307,7 @@ var ES = {
   tjChaparral: "Cámaras El Chaparral / Zona Río",
   tjZonaRio: "Cámara web Zona Río Tijuana",
   footerCBP: "Tiempos de la Oficina de Aduanas y Protección Fronteriza de EE. UU. (CBP), actualizados cada hora aproximadamente.",
+  visitsWord: "visitas",
   weatherCredit: "Clima: condiciones actuales en vivo de Open-Meteo.",
   southLoading: "Cargando tiempos de manejo de Caltrans…",
   expected: "Esperado",
@@ -958,8 +960,25 @@ function render() {
     foot += '<p>' + esc(t.driveTimesBy(state.data.southbound.updatedLabel.replace(/^Last updated\s*/i, ""))) + ' <a href="' + QUICKMAP_SOUTHBOUND + '" target="_blank" rel="noreferrer" style="font-weight:500;text-decoration:underline;text-underline-offset:3px">quickmap.dot.ca.gov</a></p>';
   }
   foot += '<p>' + esc(t.weatherCredit) + '</p>';
+  if (window.__visitCount != null) {
+    foot += '<p>👁 ' + window.__visitCount.toLocaleString() + ' ' + esc(t.visitsWord) + '</p>';
+  }
   document.getElementById("footer").innerHTML = foot;
 }
+
+/* ---------- visit counter (anonymous, once per browser session) ---------- */
+(function () {
+  var counted = false;
+  try { counted = !!sessionStorage.getItem("ll-counted"); } catch (e) {}
+  var url = "https://abacus.jasoncameron.dev/" + (counted ? "get" : "hit") + "/lalinea-border/visits";
+  fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+    if (j && typeof j.value === "number") {
+      window.__visitCount = j.value;
+      if (!counted) { try { sessionStorage.setItem("ll-counted", "1"); } catch (e) {} }
+      render();
+    }
+  }).catch(function () {});
+})();
 
 /* ---------- wiring ---------- */
 document.getElementById("langEn").addEventListener("click", function () { setLang("en"); });
