@@ -961,23 +961,42 @@ function render() {
   }
   foot += '<p>' + esc(t.weatherCredit) + '</p>';
   if (window.__visitCount != null) {
-    foot += '<p>👁 ' + window.__visitCount.toLocaleString() + ' ' + esc(t.visitsWord) + '</p>';
+    foot += '<p id="visitLine">👁 ' + window.__visitCount.toLocaleString() + ' ' + esc(t.visitsWord) + '</p>';
   }
   document.getElementById("footer").innerHTML = foot;
 }
 
 /* ---------- visit counter (anonymous, once per browser session) ---------- */
+window.__updateVisitLine = function () {
+  if (window.__visitCount == null) return;
+  var el = document.getElementById("visitLine");
+  var text = "👁 " + window.__visitCount.toLocaleString() + " " + s().visitsWord;
+  if (el) { el.textContent = text; return; }
+  var foot = document.getElementById("footer");
+  if (foot && state.data) {
+    var p = document.createElement("p");
+    p.id = "visitLine";
+    p.textContent = text;
+    foot.appendChild(p);
+  }
+};
 (function () {
   var counted = false;
   try { counted = !!sessionStorage.getItem("ll-counted"); } catch (e) {}
   var url = "https://abacus.jasoncameron.dev/" + (counted ? "get" : "hit") + "/lalinea-border/visits";
-  fetch(url).then(function (r) { return r.json(); }).then(function (j) {
-    if (j && typeof j.value === "number") {
-      window.__visitCount = j.value;
-      if (!counted) { try { sessionStorage.setItem("ll-counted", "1"); } catch (e) {} }
-      render();
-    }
-  }).catch(function () {});
+  function attempt(retriesLeft) {
+    fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && typeof j.value === "number") {
+        window.__visitCount = j.value;
+        if (!counted) { try { sessionStorage.setItem("ll-counted", "1"); } catch (e) {} }
+        render();
+        window.__updateVisitLine();
+      } else if (retriesLeft > 0) { setTimeout(function () { attempt(retriesLeft - 1); }, 4000); }
+    }).catch(function () {
+      if (retriesLeft > 0) setTimeout(function () { attempt(retriesLeft - 1); }, 4000);
+    });
+  }
+  attempt(2);
 })();
 
 /* ---------- wiring ---------- */
