@@ -1,0 +1,32 @@
+name: La Linea data relay
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: relay
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and rebuild data.json
+        run: python3 scrape.py
+      - name: Commit refreshed data
+        run: |
+          git config user.name "lalinea-relay"
+          git config user.email "actions@github.com"
+          git add data.json
+          if git diff --cached --quiet; then
+            echo "data.json unchanged"
+          else
+            git commit -m "Refresh border data"
+            git push
+          fi
