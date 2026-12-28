@@ -209,7 +209,12 @@ var RELAY_URLS = [
   "https://cdn.jsdelivr.net/gh/lalinea-border/lalinea-data@main/data.json",
   "https://cdn.statically.io/gh/lalinea-border/lalinea-data/main/data.json"
 ];
-var FRESH_MAX_MS = 45 * 60 * 1000;
+/* CBP itself updates ~hourly and the relay's scheduled commits can land
+   60-90 min apart, so a tight freshness window hard-errors the page between
+   updates. Accept data up to 3h old; the amber stale banner (60 min) tells
+   visitors honestly when the numbers are aging. Fixed Dec 27, 2026 after
+   the 45-min window made the page show "network error" to visitors. */
+var FRESH_MAX_MS = 180 * 60 * 1000;
 var FUTURE_MAX_MS = 5 * 60 * 1000;
 var STALE_BANNER_MS = 60 * 60 * 1000;
 var REFRESH_MS = 5 * 60 * 1000;
